@@ -12,19 +12,30 @@
 MLP perceptron;
 // pca
 PCA pca;
+// word2vec
+Word2Vec wordvec;
 // reader
 FileIO fio;
 // tokens
 StringTokenizer tokenizer;
 
+// word2vec
+"../data/glove-wiki-gigaword-50-pca-3.txt" => string gloveModel;
 // data
-"../data/NRC-VAD-Lexicon-v2.1/MWE/mwe-NRC-VAD-Lexicon-v2.1.txt" => string dataFile;
+"../data/NRC-VAD-Lexicon-v2.1/MWE/mwe-NRC-VAD-Lexicon-v2.1.txt" => string trainingData;
+
 
 // attempt to open
-if( !fio.open( dataFile ) ) 
+if( !fio.open( trainingData ) ) 
     me.exit();
 // we got this far
-<<< "FileIO : Data set '", dataFile, "' good to go." >>>;
+<<< "FileIO : Data set '", trainingData, "' good to go." >>>;
+
+
+if( !wordvec.load( gloveModel ) )
+    me.exit();
+// we got this far again
+<<< "Word2Vec : Model '", gloveModel, "' good to go." >>>;
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 // here we go
 <<< "-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-" >>>;
@@ -75,10 +86,11 @@ while( fio.more() )
 }
 
 inMatrix.size() => int NUM_INPUT_EXAMPLES;
+<<< "-=-=-=-=-=-=-=-=-=-=-=-=-=-=--=Finished=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-" >>>;
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 // here we go
 <<< "-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-" >>>;
-<<< "                        . . . Normalizing . . .                        " >>>;
+<<< "                    . . . Reducing Strings . . .                       " >>>;
 <<< "-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-" >>>;
 // float string matrix
 float normalizedStringMatrix[NUM_INPUT_EXAMPLES][largestString];
