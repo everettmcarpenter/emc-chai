@@ -37,6 +37,8 @@ public class SpecSynth extends Chugraph
     complex _buffer[_size];
     // if frozen
     int frozen;
+    // if shifted
+    int shifted;
 
     // window
     fun int window( float window[] )
@@ -101,17 +103,27 @@ public class SpecSynth extends Chugraph
             // if frozen(?)
             if( frozen )
             {
-                multPhase( fft.cvals(), _buffer, 0.0 );
+                c_complexArray( fft.cvals(), _buffer );
+                average( _buffer, 0.5 );
+                multPhase( _buffer, -1.0 );
             }
             // reload
             else
             {
                 fft.spectrum( _buffer );
             }
+            // if shifted(?)
+            if( shifted )
+            {
+                _buffer.shuffle();
+            }
             // shoot
             ifft.transform( _buffer );
             // wait
             hop * _overlap => now;
+            // go
+            // ++frozen % 2 => frozen;
+            // <<< frozen, " froyo " >>>; 
         }
     }
 
@@ -125,6 +137,94 @@ public class SpecSynth extends Chugraph
     fun void unfreeze()
     {
         0 => frozen;
+    }
+
+    // shift
+    fun void shift()
+    {
+        1 => shifted;
+    }
+
+    fun void deshift()
+    {
+        0 => shifted;
+    }
+
+    // average bins with alpha bandwith
+    fun static int average( complex a[], float alpha )
+    {
+        // temp
+        complex temp[a.size()];
+        // copy
+        c_complexArray( a, temp );
+        // a[i-1]
+        polar z_1;
+        // blur
+        for( int i; i < a.size(); i++ )
+        {
+            // a[i]
+            temp[i] $ polar => polar z;
+
+            // blur
+            ( z.mag * alpha ) + ( z_1.mag * ( 1.0 - alpha ) ) => z.mag;
+
+            // cast away
+            z $ complex => a[i];
+            // memory shift
+            temp[i] $ polar => z_1;
+        }
+
+        // exit
+        return 0;
+    }
+
+    // rotate by n
+    fun static int rotate( complex a[], int n )
+    {
+        // starting index ( make sure it's under a's size )
+        n % a.size() => int start;
+        // temp 
+        complex temp[a.size()];
+        // go
+        for( start => int i; i < a.size(); i++ )
+        {
+            a[i] => temp[i - start];
+        }
+        // the rest
+        for( 0 => int i; i < start; i++ )
+        {
+            a[i] => temp[i + start];
+        }
+        // copy back
+        for( int i; i < a.size(); i++ )
+        {
+            temp[i] => a[i];
+        }
+        // exit
+        return 0;
+    }
+
+    // shift by n ( no modulo )
+    fun static int shiftArray( complex a[], int n )
+    {
+        // starting index ( make sure it's under a's size )
+        n % a.size() => int start;
+        // temp 
+        complex temp[a.size()];
+        // zero just in case
+        temp.zero();
+        // just the end
+        for( 0 => int i; i < start; i++ )
+        {
+            a[i] => temp[i + start];
+        }
+        // copy back
+        for( int i; i < a.size(); i++ )
+        {
+            temp[i] => a[i];
+        }
+        // exit
+        return 0;
     }
 
     // zero out phase
@@ -146,6 +246,26 @@ public class SpecSynth extends Chugraph
             temp[i].phase * alpha => temp[i].phase;
             // cast pt 4
             temp[i] $ complex => b[i];
+        }
+        // exit
+        return 0;
+    }
+
+    // zero out phase
+    fun static int multPhase( complex a[], float alpha )
+    {
+        // temp
+        polar temp;
+
+        // do it
+        for( int i; i < a.size(); i++ )
+        {
+            // cast
+            a[i] $ polar => temp;
+            // scale phase
+            temp.phase * alpha => temp.phase;
+            // cast pt 4
+            temp $ complex => a[i];
         }
         // exit
         return 0;
