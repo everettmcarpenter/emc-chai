@@ -10,7 +10,7 @@ public class SpecSynth extends Chugraph
         // cool
         this.size( 2048 );
         // attrocious syntax
-        this.window( Windowing.hamming( this.size() ) );
+        this.window( Windowing.hann( this.size() ) );
         // the tick flies off
         spork ~ 
                 tick();
@@ -21,7 +21,7 @@ public class SpecSynth extends Chugraph
         // cool
         this.size( n_size );
         // attrocious syntax
-        this.window( Windowing.hamming( this.size() ) );
+        this.window( Windowing.hann( this.size() ) );
         // the tick flies off
         spork ~ 
                 tick();
@@ -42,7 +42,7 @@ public class SpecSynth extends Chugraph
     fun int window( float window[] )
     {
         // sanity check
-        if( window.size() != ( this._size / 2 ) )
+        if( window.size() != ( this._size ) )
             return 1;
 
         // go
@@ -101,7 +101,7 @@ public class SpecSynth extends Chugraph
             // if frozen(?)
             if( frozen )
             {
-                copyPhases( fft.cvals(), _buffer );
+                multPhase( fft.cvals(), _buffer, 0.0 );
             }
             // reload
             else
@@ -125,6 +125,30 @@ public class SpecSynth extends Chugraph
     fun void unfreeze()
     {
         0 => frozen;
+    }
+
+    // zero out phase
+    fun static int multPhase( complex a[], complex b[], float alpha )
+    {
+        // sanity check
+        if( a.size() != b.size() )
+            return 1;
+
+        // temp
+        polar temp[a.size()];
+
+        // do it
+        for( int i; i < a.size(); i++ )
+        {
+            // cast
+            a[i] $ polar => temp[i];
+            // scale phase
+            temp[i].phase * alpha => temp[i].phase;
+            // cast pt 4
+            temp[i] $ complex => b[i];
+        }
+        // exit
+        return 0;
     }
 
     // freeze magnitudes
